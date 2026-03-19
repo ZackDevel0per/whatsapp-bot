@@ -1,5 +1,5 @@
 import { Router, type IRouter, type Request, type Response } from "express";
-import { procesarPago, getBotEstado, solicitarCodigoPareo } from "../bot/whatsapp.js";
+import { procesarPago, getBotEstado, solicitarCodigoPareo, setRegistroActivo } from "../bot/whatsapp.js";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -26,6 +26,22 @@ router.get("/bot/estado", (_req, res) => {
     ok: true,
     ...estado,
     timestamp: new Date().toISOString(),
+  });
+});
+
+router.post("/bot/registro", (req, res) => {
+  const { activo } = req.body;
+  if (typeof activo !== "boolean") {
+    res.status(400).json({ ok: false, mensaje: "Se requiere: { activo: true } o { activo: false }" });
+    return;
+  }
+  setRegistroActivo(activo);
+  res.json({
+    ok: true,
+    mensaje: activo
+      ? "✅ Registro de clientes ACTIVADO. El bot ya responde mensajes."
+      : "⏸️ Registro de clientes DESACTIVADO. El bot no responde mensajes.",
+    registroActivo: activo,
   });
 });
 

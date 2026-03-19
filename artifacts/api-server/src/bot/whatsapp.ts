@@ -22,6 +22,7 @@ const logger = pino({ level: "silent" });
 
 let sock: ReturnType<typeof makeWASocket> | null = null;
 let estadoConexion: "desconectado" | "esperando_qr" | "esperando_codigo" | "conectado" = "desconectado";
+let registroActivo = false;
 let ultimoQR: string | null = null;
 let codigoPareoPendiente: string | null = null;
 
@@ -41,10 +42,16 @@ export function getBotEstado() {
   return {
     conectado: estadoConexion === "conectado",
     estado: estadoConexion,
+    registroActivo,
     conversacionesActivas: Object.keys(conversaciones).length,
     tieneQR: ultimoQR !== null,
     codigoPareoPendiente,
   };
+}
+
+export function setRegistroActivo(valor: boolean) {
+  registroActivo = valor;
+  console.log(`📋 Registro automático de clientes: ${valor ? "ACTIVADO" : "DESACTIVADO"}`);
 }
 
 export async function enviarMensaje(telefono: string, mensaje: string) {
@@ -147,6 +154,8 @@ export async function conectarBot() {
         "";
 
       if (!texto) continue;
+
+      if (!registroActivo) continue;
 
       await manejarMensaje(remitente, texto.trim()).catch((err) => {
         console.error("Error manejando mensaje de", remitente, ":", err);
