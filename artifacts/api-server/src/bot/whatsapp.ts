@@ -18,10 +18,12 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const AUTH_FOLDER = path.join(__dirname, "../../auth_info_baileys");
-
 const logger = pino({ level: "silent" });
 
 let sock: ReturnType<typeof makeWASocket> | null = null;
+let estadoConexion: "desconectado" | "esperando_qr" | "esperando_codigo" | "conectado" = "desconectado";
+let ultimoQR: string | null = null;
+let codigoPareoPendiente: string | null = null;
 
 interface EstadoConversacion {
   paso: string;
@@ -37,8 +39,11 @@ export function getSock() {
 
 export function getBotEstado() {
   return {
-    conectado: sock !== null,
+    conectado: estadoConexion === "conectado",
+    estado: estadoConexion,
     conversacionesActivas: Object.keys(conversaciones).length,
+    tieneQR: ultimoQR !== null,
+    codigoPareoPendiente,
   };
 }
 
@@ -48,6 +53,25 @@ export async function enviarMensaje(telefono: string, mensaje: string) {
     ? telefono
     : `${telefono}@s.whatsapp.net`;
   await sock.sendMessage(jid, { text: mensaje });
+}
+
+export async function solicitarCodigoPareo(telefono: string): Promise<string> {
+  if (!sock) throw new Error("El socket no está inicializado. Espera a que el bot arranque.");
+  if (estadoConexion === "conectado") throw new Error("El bot ya está conectado.");
+
+  const numeroLimpio = telefono.replace(/\D/g, "");
+  if (!numeroLimpio || numeroLimpio.length < 10) {
+    throw new Error("Número de teléfono inválido. Usa formato: 521XXXXXXXXXX");
+  }
+
+  const codigo = await sock.requestPairingCode(numeroLimpio);
+  codigoPareoPendiente = codigo;
+  estadoConexion = "esperando_codigo";
+
+  console.log(`\n📱 CÓDIGO DE VINCULACIÓN: ${codigo}`);
+  console.log("Ingresa este código en WhatsApp > Dispositivos vinculados > Vincular con número\n");
+
+  return codigo;
 }
 
 export async function conectarBot() {
@@ -71,28 +95,36 @@ export async function conectarBot() {
     const { connection, lastDisconnect, qr } = update;
 
     if (qr) {
+      ultimoQR = qr;
+      estadoConexion = "esperando_qr";
       console.log("\n========================================");
       console.log("ESCANEA ESTE CÓDIGO QR CON WHATSAPP:");
+      console.log("(o usa POST /api/bot/codigo-pareo con tu número)");
       console.log("========================================\n");
       qrcode.generate(qr, { small: true });
-      console.log("(También disponible en GET /api/bot/qr)\n");
     }
 
     if (connection === "close") {
       const err = lastDisconnect?.error as { output?: { statusCode?: number } } | undefined;
       const razon = err?.output?.statusCode;
       const debeReconectar = razon !== DisconnectReason.loggedOut;
+      estadoConexion = "desconectado";
+      ultimoQR = null;
+      codigoPareoPendiente = null;
       console.log("Conexión cerrada. Razón:", razon);
       if (debeReconectar) {
         console.log("Reconectando en 5 segundos...");
         setTimeout(conectarBot, 5000);
       } else {
         sock = null;
-        console.log("Sesión cerrada. Elimina auth_info_baileys y reinicia.");
+        console.log("Sesión cerrada. Llama a DELETE /api/bot/sesion y reinicia.");
       }
     }
 
     if (connection === "open") {
+      estadoConexion = "conectado";
+      ultimoQR = null;
+      codigoPareoPendiente = null;
       console.log("✅ Bot de WhatsApp conectado correctamente!");
     }
   });

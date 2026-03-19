@@ -1,5 +1,11 @@
 import { Router, type IRouter, type Request, type Response } from "express";
-import { procesarPago, getBotEstado } from "../bot/whatsapp.js";
+import { procesarPago, getBotEstado, solicitarCodigoPareo } from "../bot/whatsapp.js";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const AUTH_FOLDER = path.join(__dirname, "../../auth_info_baileys");
 
 const router: IRouter = Router();
 
@@ -21,6 +27,51 @@ router.get("/bot/estado", (_req, res) => {
     ...estado,
     timestamp: new Date().toISOString(),
   });
+});
+
+router.post("/bot/codigo-pareo", async (req, res) => {
+  const { telefono } = req.body;
+
+  if (!telefono) {
+    res.status(400).json({
+      ok: false,
+      mensaje: "Se requiere el campo 'telefono'. Ejemplo: 5215512345678",
+    });
+    return;
+  }
+
+  try {
+    const codigo = await solicitarCodigoPareo(telefono);
+    res.json({
+      ok: true,
+      codigo,
+      instrucciones:
+        `En tu WhatsApp ve a: Dispositivos vinculados → Vincular con número de teléfono → ingresa: ${codigo}`,
+    });
+  } catch (err) {
+    res.status(500).json({
+      ok: false,
+      mensaje: err instanceof Error ? err.message : "Error al solicitar código",
+    });
+  }
+});
+
+router.delete("/bot/sesion", (_req, res) => {
+  try {
+    if (fs.existsSync(AUTH_FOLDER)) {
+      fs.rmSync(AUTH_FOLDER, { recursive: true, force: true });
+      fs.mkdirSync(AUTH_FOLDER, { recursive: true });
+    }
+    res.json({
+      ok: true,
+      mensaje: "Sesión eliminada. Reinicia el servidor para generar nuevo QR o código.",
+    });
+  } catch (err) {
+    res.status(500).json({
+      ok: false,
+      mensaje: err instanceof Error ? err.message : "Error al eliminar sesión",
+    });
+  }
 });
 
 router.post("/bot/pago", async (req, res) => {
