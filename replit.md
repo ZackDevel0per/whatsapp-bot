@@ -1,8 +1,8 @@
-# Workspace
+# Workspace - Bot de WhatsApp para TV Internet
 
 ## Overview
 
-pnpm workspace monorepo usando TypeScript. Bot de WhatsApp con Baileys integrado en el servidor API Express.
+pnpm workspace monorepo usando TypeScript. Bot de WhatsApp con Baileys integrado en el servidor API Express. Bot personalizado para venta de servicios de TV Internet con respuestas por comandos de número/letra y soporte para envío de fotos/videos.
 
 ## Stack
 
@@ -26,17 +26,23 @@ artifacts-monorepo/
 │   └── api-server/         # Express API server + WhatsApp Bot
 │       └── src/
 │           ├── bot/        # Módulos del bot
-│           │   ├── whatsapp.ts  # Conexión Baileys, flujo de conversación
-│           │   └── sheets.ts   # Integración Google Sheets
+│           │   ├── whatsapp.ts       # Conexión Baileys + lógica principal
+│           │   ├── responses.ts      # Mensajes personalizables (EDITAR AQUI)
+│           │   ├── planes.ts         # Planes de servicio
+│           │   ├── media-handler.ts  # Envío de fotos/videos
+│           │   └── sheets.ts         # Integración Google Sheets (deprecado)
 │           └── routes/
 │               ├── health.ts
-│               └── bot.ts  # Endpoints: /api/bot/pago, /api/ping
-│       └── auth_info_baileys/  # Sesión de WhatsApp (auto-generada)
+│               └── bot.ts   # Endpoints: /api/bot/pago, /api/bot/mensaje, /api/bot/imagen, etc.
+│       ├── auth_info_baileys/  # Sesión de WhatsApp (auto-generada)
+│       ├── GUIA_TASKER.md      # Guía de instalación y uso de Tasker
+│       ├── ANALISIS_RECURSOS.md # Análisis de consumo (ancho de banda, energía)
+│       └── package.json
 ├── lib/                    # Shared libraries
-│   ├── api-spec/           # OpenAPI spec + Orval codegen config
+│   ├── api-spec/           # OpenAPI spec
 │   ├── api-client-react/   # Generated React Query hooks
-│   ├── api-zod/            # Generated Zod schemas from OpenAPI
-│   └── db/                 # Drizzle ORM schema + DB connection
+│   ├── api-zod/            # Generated Zod schemas
+│   └── db/                 # Drizzle ORM schema
 ├── scripts/                # Utility scripts
 ├── pnpm-workspace.yaml
 ├── tsconfig.base.json
@@ -44,41 +50,176 @@ artifacts-monorepo/
 └── package.json
 ```
 
-## Bot de WhatsApp
+## Bot de WhatsApp (Rediseñado)
 
-### Flujo de registro de clientes
-1. Cliente escribe cualquier mensaje → bot pide titular del servicio
-2. Cliente responde → bot pide nombre del recibo
-3. Cliente responde → bot registra en Google Sheets y confirma
+### Flujo de conversación (NUEVO)
 
-### Endpoints API (requieren TASKER_TOKEN en header o body)
+1. Cliente escribe cualquier mensaje → Bot responde con **SALUDO INICIAL**
+2. Cliente escribe un número (1, 2, 3, 4) → Bot responde con opciones del menú
+3. Cliente escribe una letra (A, B, C, D, E, F) → Bot responde con opciones secundarias
+4. Comandos especiales: HOLA, AYUDA, ESTADO, REINICIAR
 
-- `POST /api/bot/pago` — Recibe pago de Tasker, valida, activa cuenta, envía credenciales
-  ```json
+### Respuestas disponibles:
+
+**Menú principal (números):**
+- **1** → Ver planes disponibles
+- **2** → Características del servicio
+- **3** → Centro de soporte
+- **4** → Activar mi servicio
+
+**Planes (letras):**
+- **A** → Contratar Plan Básico (Bs 103/mes)
+- **B** → Contratar Plan Premium (Bs 150/mes)
+- **C** → Contratar Plan VIP (Bs 200/mes)
+
+**Soporte (letras):**
+- **D** → No puedo conectarme
+- **E** → El video se corta
+- **F** → Problema de login
+
+### Cómo editar los mensajes
+
+**ARCHIVO PRINCIPAL:** `src/bot/responses.ts`
+
+Este archivo contiene TODOS los mensajes del bot. Puedes editar:
+- Saludo inicial
+- Respuestas por número
+- Respuestas por letra
+- Mensajes de error
+- Cualquier texto sin tocar la lógica
+
+**Ejemplo:**
+```typescript
+export const SALUDO_INICIAL = `👋 *¡Hola! Bienvenido a TV Internet*
+// Edita aquí el texto...
+`
+```
+
+### Cómo editar los planes
+
+**ARCHIVO:** `src/bot/planes.ts`
+
+Define los planes de servicio:
+```typescript
+export const PLANES: Plan[] = [
   {
+    codigo: "103",
+    nombre: "Servicio Mensual",
+    monto: 103,
+    descripcion: "✅ *Plan Mensual - Bs 103*",
+    tolerancia: 1,
+  },
+  // Agregar más planes aquí
+];
+```
+
+### Envío de fotos y videos
+
+**Para enviar imagen:**
+```bash
+curl -X POST https://tu-dominio/api/bot/imagen \
+  -H "Content-Type: application/json" \
+  -d '{
     "token": "tu_token",
-    "nombreRecibo": "GARCIA LOPEZ",
-    "monto": "150",
-    "fecha": "2024-01-15",
-    "usuario": "garcia.lopez",
-    "contrasena": "Pass1234",
-    "mensajePersonalizado": "Bienvenido al servicio premium"
-  }
-  ```
+    "telefono": "59169741630",
+    "url": "https://ejemplo.com/imagen.jpg",
+    "pie": "Descripción de la foto"
+  }'
+```
 
-- `GET /api/bot/estado` — Estado del bot (conectado/desconectado)
-- `GET /api/ping` — Ping para UptimeRobot (no requiere token)
+**Para enviar video:**
+```bash
+curl -X POST https://tu-dominio/api/bot/video \
+  -H "Content-Type: application/json" \
+  -d '{
+    "token": "tu_token",
+    "telefono": "59169741630",
+    "url": "https://ejemplo.com/video.mp4",
+    "pie": "Descripción del video"
+  }'
+```
 
-### Google Sheets (ID: 1IMij-hFLASRGFmIksZVH6lZLJtILze4ts60xGaqKi8U)
-- **Hoja "Clientes"**: Teléfono | Titular | Nombre Recibo | Estado | Fecha Registro
-- **Hoja "Pagos"**: Teléfono | Nombre Recibo | Monto | Fecha Pago | Fecha Registro
+**Nota:** Las URLs deben ser **HTTPS** (publicas). Guarda los medios en un servidor o Google Drive compartido.
+
+### Endpoints API
+
+**Activar/Desactivar bot:**
+```bash
+POST /api/bot/activar
+{ "activo": true }
+```
+
+**Ver estado:**
+```bash
+GET /api/bot/estado
+```
+
+**Procesar pago (desde Tasker):**
+```bash
+POST /api/bot/pago
+{
+  "token": "tu_token",
+  "nombreCliente": "Nombre",
+  "telefono": "59169741630",
+  "usuario": "usuario",
+  "contrasena": "password123",
+  "plan": "Plan Básico"
+}
+```
+
+**Enviar mensaje personalizado:**
+```bash
+POST /api/bot/mensaje
+{
+  "token": "tu_token",
+  "telefono": "59169741630",
+  "mensaje": "Hola, tu mensaje aqui"
+}
+```
+
+**Código de pareo (conectar bot a WhatsApp):**
+```bash
+POST /api/bot/codigo-pareo
+{ "telefono": "59169741630" }
+```
+
+**Ping (para UptimeRobot):**
+```bash
+GET /api/ping
+```
+
+### Tasker Integration
+
+**Guía completa:** Ver `GUIA_TASKER.md` en `artifacts/api-server/`
+
+**Resumen rápido:**
+1. Instala Tasker en Android
+2. Crea un Perfil → Notificación (detecta pagos)
+3. Crea una Task → HTTP Post
+4. Configura: URL, Token, Datos JSON
+5. ¡Listo! Los pagos se automatizan
+
+### Consumo de recursos
+
+**Análisis detallado:** Ver `ANALISIS_RECURSOS.md` en `artifacts/api-server/`
+
+**Resumen:**
+- **Texto:** ✅ Completamente gratuito y seguro
+- **Imágenes:** ✅ Seguro si las comprimes (< 400 KB)
+- **Videos:** ⚠️ Usar ocasionalmente, cortos (< 3 min, 240p)
+- **Consumo/mes:** ~500-1000 clientes = 1-2 GB (gratuito en Replit)
+- **Conclusión:** El bot NO consume muchos recursos 🚀
 
 ### Variables de entorno requeridas
-- `GOOGLE_SERVICE_ACCOUNT_JSON` — JSON completo de cuenta de servicio de Google (Secret)
-- `TASKER_TOKEN` — Token de autenticación para el endpoint de pago (default: "cambia_este_token_seguro_2024")
+
+- `GOOGLE_SERVICE_ACCOUNT_JSON` — JSON de cuenta de servicio de Google (Secret)
+- `TASKER_TOKEN` — Token de autenticación para endpoints (default: "cambia_este_token_seguro_2024")
 
 ### Para mantener activo con UptimeRobot
+
 Configurar monitor HTTP GET a: `https://<tu-dominio>/api/ping` cada 5 minutos
+
+---
 
 ## TypeScript & Composite Projects
 
@@ -92,11 +233,51 @@ Every package extends `tsconfig.base.json` which sets `composite: true`. The roo
 
 ### `artifacts/api-server` (`@workspace/api-server`)
 
-Express 5 API server + Bot de WhatsApp. 
+Express 5 API server + Bot de WhatsApp.
 
 - Entry: `src/index.ts`
 - App setup: `src/app.ts` — monta CORS, JSON, routes, inicia bot
 - Bot: `src/bot/whatsapp.ts` — Baileys connection + conversación
-- Sheets: `src/bot/sheets.ts` — Google Sheets API
-- Routes: `src/routes/bot.ts` — /api/bot/pago, /api/bot/estado, /api/ping
+- Respuestas: `src/bot/responses.ts` — Mensajes editables
+- Planes: `src/bot/planes.ts` — Configuración de planes
+- Media: `src/bot/media-handler.ts` — Envío de fotos/videos
+- Sheets: `src/bot/sheets.ts` — Google Sheets API (deprecado)
+- Routes: `src/routes/bot.ts` — Todos los endpoints
 - `pnpm --filter @workspace/api-server run dev` — run the dev server
+
+---
+
+## Próximos pasos
+
+1. ✅ Bot conectado a WhatsApp
+2. ✅ Respuestas personalizables
+3. ✅ Soporte para fotos y videos
+4. 📖 Lee `GUIA_TASKER.md` para configurar automatización
+5. 📊 Lee `ANALISIS_RECURSOS.md` para entender consumo
+6. 🚀 Personaliza `src/bot/responses.ts` con tus mensajes
+7. 📱 Descarga Tasker en Android y automatiza pagos
+8. 🔧 Edita `src/bot/planes.ts` con tus planes reales
+
+---
+
+## Comandos útiles
+
+### Activar bot:
+```bash
+curl -X POST http://localhost:8080/api/bot/activar -H "Content-Type: application/json" -d '{"activo": true}'
+```
+
+### Ver logs del servidor:
+Replit → Logs → API Server
+
+### Cambiar token:
+Replit → Secrets → TASKER_TOKEN → (editar) → Guardar
+
+### Conectar bot a WhatsApp:
+```bash
+curl -X POST http://localhost:8080/api/bot/codigo-pareo -H "Content-Type: application/json" -d '{"telefono": "59169741630"}'
+```
+
+---
+
+**¡Tu bot está listo para usar! 🎉**

@@ -10,26 +10,31 @@ import pino from "pino";
 import path from "path";
 import { fileURLToPath } from "url";
 import {
-  registrarCliente,
-  buscarClientePorRecibo,
-  actualizarEstadoCliente,
-  registrarPago,
-} from "./sheets.js";
+  SALUDO_INICIAL,
+  RESPUESTAS_NUMEROS,
+  RESPUESTA_DESCONOCIDA,
+  COMANDOS_ESPECIALES,
+  ACTIVACION_EXITOSA,
+} from "./responses.js";
+import { enviarImagen, enviarVideo } from "./media-handler.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const AUTH_FOLDER = path.join(__dirname, "../../auth_info_baileys");
 const logger = pino({ level: "silent" });
 
 let sock: ReturnType<typeof makeWASocket> | null = null;
-let estadoConexion: "desconectado" | "esperando_qr" | "esperando_codigo" | "conectado" = "desconectado";
-let registroActivo = false;
+let estadoConexion:
+  | "desconectado"
+  | "esperando_qr"
+  | "esperando_codigo"
+  | "conectado" = "desconectado";
+let botActivo = true; // Bot siempre responde (sin toggle de registro)
 let ultimoQR: string | null = null;
 let codigoPareoPendiente: string | null = null;
 
 interface EstadoConversacion {
-  paso: string;
-  titular?: string;
-  nombreRecibo?: string;
+  ultimoComando: string;
+  hora: number;
 }
 
 const conversaciones: Record<string, EstadoConversacion> = {};
@@ -42,16 +47,16 @@ export function getBotEstado() {
   return {
     conectado: estadoConexion === "conectado",
     estado: estadoConexion,
-    registroActivo,
+    botActivo,
     conversacionesActivas: Object.keys(conversaciones).length,
     tieneQR: ultimoQR !== null,
     codigoPareoPendiente,
   };
 }
 
-export function setRegistroActivo(valor: boolean) {
-  registroActivo = valor;
-  console.log(`📋 Registro automático de clientes: ${valor ? "ACTIVADO" : "DESACTIVADO"}`);
+export function setBotActivo(valor: boolean) {
+  botActivo = valor;
+  console.log(`🤖 Bot: ${valor ? "ACTIVADO ✅" : "DESACTIVADO ⏸️"}`);
 }
 
 export async function enviarMensaje(telefono: string, mensaje: string) {
@@ -76,7 +81,9 @@ export async function solicitarCodigoPareo(telefono: string): Promise<string> {
   estadoConexion = "esperando_codigo";
 
   console.log(`\n📱 CÓDIGO DE VINCULACIÓN: ${codigo}`);
-  console.log("Ingresa este código en WhatsApp > Dispositivos vinculados > Vincular con número\n");
+  console.log(
+    "Ingresa este código en WhatsApp > Dispositivos vinculados > Vincular con número\n"
+  );
 
   return codigo;
 }
@@ -95,7 +102,8 @@ export async function conectarBot() {
     },
     generateHighQualityLinkPreview: false,
     syncFullHistory: false,
-    shouldIgnoreJid: (jid) => jid.endsWith("@g.us") || jid.endsWith("@broadcast"),
+    shouldIgnoreJid: (jid) =>
+      jid.endsWith("@g.us") || jid.endsWith("@broadcast"),
   });
 
   sock.ev.on("connection.update", (update) => {
@@ -112,7 +120,9 @@ export async function conectarBot() {
     }
 
     if (connection === "close") {
-      const err = lastDisconnect?.error as { output?: { statusCode?: number } } | undefined;
+      const err = lastDisconnect?.error as {
+        output?: { statusCode?: number };
+      } | undefined;
       const razon = err?.output?.statusCode;
       const debeReconectar = razon !== DisconnectReason.loggedOut;
       estadoConexion = "desconectado";
@@ -146,7 +156,8 @@ export async function conectarBot() {
       if (!msg.message) continue;
 
       const remitente = msg.key.remoteJid;
-      if (!remitente || remitente.endsWith("@g.us") || remitente.endsWith("@broadcast")) continue;
+      if (!remitente || remitente.endsWith("@g.us") || remitente.endsWith("@broadcast"))
+        continue;
 
       const texto =
         msg.message.conversation ||
@@ -155,7 +166,7 @@ export async function conectarBot() {
 
       if (!texto) continue;
 
-      if (!registroActivo) continue;
+      if (!botActivo) continue;
 
       await manejarMensaje(remitente, texto.trim()).catch((err) => {
         console.error("Error manejando mensaje de", remitente, ":", err);
@@ -165,130 +176,157 @@ export async function conectarBot() {
 }
 
 async function manejarMensaje(jid: string, texto: string) {
-  const textoUpper = texto.toUpperCase();
+  const textoUpper = texto.toUpperCase().trim();
 
-  if (textoUpper === "REINICIAR" || textoUpper === "INICIO" || textoUpper === "HOLA") {
-    delete conversaciones[jid];
-  }
+  // Actualizar estado de conversación
+  conversaciones[jid] = {
+    ultimoComando: textoUpper,
+    hora: Date.now(),
+  };
 
-  const estado = conversaciones[jid] || { paso: "inicio" };
+  console.log(`📨 ${jid}: "${texto}"`);
 
-  if (estado.paso === "inicio") {
-    await sock!.sendMessage(jid, {
-      text:
-        "👋 *¡Bienvenido al sistema de registro!*\n\n" +
-        "Voy a registrar tu información para activar tu servicio.\n\n" +
-        "Por favor, dime el *nombre completo del titular del servicio*:",
-    });
-    conversaciones[jid] = { paso: "esperando_titular" };
-    return;
-  }
-
-  if (estado.paso === "esperando_titular") {
-    conversaciones[jid] = { paso: "esperando_recibo", titular: texto };
-    await sock!.sendMessage(jid, {
-      text:
-        `✅ Titular registrado: *${texto}*\n\n` +
-        `Ahora dime el *nombre del recibo* tal como aparece en tu comprobante de pago:`,
-    });
-    return;
-  }
-
-  if (estado.paso === "esperando_recibo") {
-    const telefono = jid.replace("@s.whatsapp.net", "");
-    const { titular = "" } = estado;
-    const nombreRecibo = texto;
-
-    try {
-      await registrarCliente({ telefono, titular, nombreRecibo });
-      conversaciones[jid] = { paso: "registrado", titular, nombreRecibo };
-
-      await sock!.sendMessage(jid, {
-        text:
-          `✅ *¡Registro completado con éxito!*\n\n` +
-          `📱 Teléfono: ${telefono}\n` +
-          `👤 Titular: ${titular}\n` +
-          `🧾 Nombre de recibo: *${nombreRecibo}*\n\n` +
-          `Cuando realices tu pago, lo validaremos automáticamente y recibirás tus credenciales de acceso por este medio. 🔐\n\n` +
-          `_Si necesitas modificar tus datos, escribe *REINICIAR*._`,
-      });
-    } catch (err) {
-      console.error("Error registrando cliente:", err);
-      await sock!.sendMessage(jid, {
-        text: "❌ Hubo un error al registrar tus datos. Por favor intenta de nuevo.",
-      });
+  try {
+    // Buscar en comandos especiales (HOLA, AYUDA, ESTADO, etc.)
+    if (COMANDOS_ESPECIALES[textoUpper]) {
+      const respuestas = COMANDOS_ESPECIALES[textoUpper];
+      for (const resp of respuestas) {
+        if (resp.tipo === "text") {
+          await sock!.sendMessage(jid, { text: resp.contenido });
+        }
+      }
+      return;
     }
-    return;
-  }
 
-  if (estado.paso === "registrado" || estado.paso === "activo") {
-    await sock!.sendMessage(jid, {
-      text:
-        `ℹ️ Ya tienes un registro activo con el nombre de recibo: *${estado.nombreRecibo || ""}*\n\n` +
-        (estado.paso === "activo"
-          ? "Tu cuenta ya fue activada. ¡Disfruta el servicio! 🎉"
-          : "Cuando realices tu pago, lo procesaremos automáticamente y recibirás tus credenciales.") +
-        "\n\n_Para registrar un nuevo dato, escribe *REINICIAR*._",
-    });
-    return;
+    // Buscar en respuestas por número (1, 2, 3, 4, A, B, C, D, E, F)
+    if (RESPUESTAS_NUMEROS[textoUpper]) {
+      const respuestas = RESPUESTAS_NUMEROS[textoUpper];
+      for (const resp of respuestas) {
+        if (resp.tipo === "text") {
+          await sock!.sendMessage(jid, { text: resp.contenido });
+        }
+      }
+      return;
+    }
+
+    // Saludo inicial (HOLA, HI, START, etc.)
+    if (
+      ["HOLA", "HI", "INICIO", "START", "HELP", "🤖"].includes(textoUpper)
+    ) {
+      await sock!.sendMessage(jid, { text: SALUDO_INICIAL });
+      return;
+    }
+
+    // Si no reconoce el comando
+    await sock!.sendMessage(jid, { text: RESPUESTA_DESCONOCIDA });
+  } catch (err) {
+    console.error("Error en manejarMensaje:", err);
+    await sock!
+      .sendMessage(jid, {
+        text: "❌ Hubo un error. Por favor intenta de nuevo.",
+      })
+      .catch(() => {});
   }
 }
 
+/**
+ * Procesar pago y activar cuenta
+ * Se llama desde POST /api/bot/pago (Tasker)
+ */
 export interface ProcesarPagoInput {
-  nombreRecibo: string;
+  nombreCliente: string; // Identificador del cliente
+  telefono?: string; // Número del cliente
+  usuario: string; // Usuario de acceso
+  contrasena: string; // Contraseña de acceso
+  plan?: string; // Nombre del plan (ej: "Plan Básico")
   monto?: string;
   fecha?: string;
-  usuario: string;
-  contrasena: string;
-  mensajePersonalizado?: string;
 }
 
 export async function procesarPago(input: ProcesarPagoInput) {
-  const { nombreRecibo, monto, fecha, usuario, contrasena, mensajePersonalizado } = input;
+  const { nombreCliente, telefono, usuario, contrasena, plan } = input;
 
-  const cliente = await buscarClientePorRecibo(nombreRecibo);
-
-  if (!cliente) {
+  if (!telefono) {
     return {
       ok: false,
-      mensaje: `No se encontró ningún cliente con el recibo: "${nombreRecibo}"`,
+      mensaje: "Se requiere el número de teléfono del cliente",
     };
   }
 
-  if (cliente.estado === "ACTIVO") {
+  try {
+    // Enviar mensaje de activación
+    const mensajeActivacion = ACTIVACION_EXITOSA({
+      usuario,
+      contrasena,
+      plan: plan || "Plan Activo",
+    });
+
+    await enviarMensaje(telefono, mensajeActivacion);
+
+    // Registrar en conversaciones como activo
+    conversaciones[`${telefono}@s.whatsapp.net`] = {
+      ultimoComando: "PAGADO",
+      hora: Date.now(),
+    };
+
+    console.log(
+      `✅ Pago procesado para ${nombreCliente} (${telefono}). Credenciales enviadas.`
+    );
+
+    return {
+      ok: true,
+      mensaje: `Cuenta activada y credenciales enviadas a ${telefono}`,
+      telefono,
+      usuario,
+    };
+  } catch (err) {
+    console.error("Error procesando pago:", err);
     return {
       ok: false,
-      mensaje: `Cliente con recibo "${nombreRecibo}" ya está activo.`,
+      mensaje: err instanceof Error ? err.message : "Error al procesar pago",
     };
   }
+}
 
-  await actualizarEstadoCliente(cliente.rowIndex, "ACTIVO");
-  await registrarPago({ telefono: cliente.telefono, nombreRecibo, monto, fecha });
+/**
+ * Enviar imagen personalizada a un cliente
+ * Útil para promociones, capturas de pantalla, etc.
+ */
+export async function enviarImagenPersonalizada(
+  telefono: string,
+  urlImagen: string,
+  pie?: string
+) {
+  try {
+    await enviarImagen(telefono, urlImagen, pie);
+    console.log(`📸 Imagen enviada a ${telefono}`);
+    return { ok: true, mensaje: "Imagen enviada correctamente" };
+  } catch (err) {
+    console.error("Error enviando imagen:", err);
+    return {
+      ok: false,
+      mensaje: err instanceof Error ? err.message : "Error al enviar imagen",
+    };
+  }
+}
 
-  const msg =
-    `🎉 *¡Pago verificado y cuenta activada!*\n\n` +
-    `👤 Titular: ${cliente.titular}\n\n` +
-    `🔐 *Tus credenciales de acceso:*\n` +
-    `Usuario: \`${usuario}\`\n` +
-    `Contraseña: \`${contrasena}\`\n\n` +
-    (mensajePersonalizado ? `${mensajePersonalizado}\n\n` : "") +
-    `Si tienes alguna duda, no dudes en escribirnos. ✅`;
-
-  await enviarMensaje(cliente.telefono, msg);
-
-  conversaciones[`${cliente.telefono}@s.whatsapp.net`] = {
-    paso: "activo",
-    titular: cliente.titular,
-    nombreRecibo,
-  };
-
-  return {
-    ok: true,
-    mensaje: `Cuenta activada y credenciales enviadas a ${cliente.telefono}`,
-    cliente: {
-      telefono: cliente.telefono,
-      titular: cliente.titular,
-      nombreRecibo,
-    },
-  };
+/**
+ * Enviar video personalizado a un cliente
+ */
+export async function enviarVideoPersonalizado(
+  telefono: string,
+  urlVideo: string,
+  pie?: string
+) {
+  try {
+    await enviarVideo(telefono, urlVideo, pie);
+    console.log(`🎥 Video enviado a ${telefono}`);
+    return { ok: true, mensaje: "Video enviado correctamente" };
+  } catch (err) {
+    console.error("Error enviando video:", err);
+    return {
+      ok: false,
+      mensaje: err instanceof Error ? err.message : "Error al enviar video",
+    };
+  }
 }

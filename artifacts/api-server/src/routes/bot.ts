@@ -1,5 +1,13 @@
 import { Router, type IRouter, type Request, type Response } from "express";
-import { procesarPago, getBotEstado, solicitarCodigoPareo, setRegistroActivo } from "../bot/whatsapp.js";
+import {
+  procesarPago,
+  getBotEstado,
+  solicitarCodigoPareo,
+  setBotActivo,
+  enviarImagenPersonalizada,
+  enviarVideoPersonalizado,
+  enviarMensaje,
+} from "../bot/whatsapp.js";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -9,7 +17,7 @@ const AUTH_FOLDER = path.join(__dirname, "../../auth_info_baileys");
 
 const router: IRouter = Router();
 
-const TOKEN_SECRETO = process.env.TASKER_TOKEN || "token_secreto_bot";
+const TOKEN_SECRETO = process.env.TASKER_TOKEN || "cambia_este_token_seguro_2024";
 
 function verificarToken(req: Request, res: Response): boolean {
   const token = req.body?.token || req.query?.token || req.headers["x-bot-token"];
@@ -20,6 +28,9 @@ function verificarToken(req: Request, res: Response): boolean {
   return true;
 }
 
+// ═════════════════════════════════════════════════════════
+// ESTADO DEL BOT
+// ═════════════════════════════════════════════════════════
 router.get("/bot/estado", (_req, res) => {
   const estado = getBotEstado();
   res.json({
@@ -29,22 +40,31 @@ router.get("/bot/estado", (_req, res) => {
   });
 });
 
-router.post("/bot/registro", (req, res) => {
+// ═════════════════════════════════════════════════════════
+// ACTIVAR / DESACTIVAR BOT
+// ═════════════════════════════════════════════════════════
+router.post("/bot/activar", (req, res) => {
   const { activo } = req.body;
   if (typeof activo !== "boolean") {
-    res.status(400).json({ ok: false, mensaje: "Se requiere: { activo: true } o { activo: false }" });
+    res.status(400).json({
+      ok: false,
+      mensaje: "Se requiere: { activo: true } o { activo: false }",
+    });
     return;
   }
-  setRegistroActivo(activo);
+  setBotActivo(activo);
   res.json({
     ok: true,
     mensaje: activo
-      ? "✅ Registro de clientes ACTIVADO. El bot ya responde mensajes."
-      : "⏸️ Registro de clientes DESACTIVADO. El bot no responde mensajes.",
-    registroActivo: activo,
+      ? "✅ Bot ACTIVADO. Responde a todos los mensajes."
+      : "⏸️ Bot DESACTIVADO. No responde mensajes.",
+    botActivo: activo,
   });
 });
 
+// ═════════════════════════════════════════════════════════
+// CÓDIGO DE PAREO (para conectar bot a WhatsApp)
+// ═════════════════════════════════════════════════════════
 router.post("/bot/codigo-pareo", async (req, res) => {
   const { telefono } = req.body;
 
@@ -61,8 +81,7 @@ router.post("/bot/codigo-pareo", async (req, res) => {
     res.json({
       ok: true,
       codigo,
-      instrucciones:
-        `En tu WhatsApp ve a: Dispositivos vinculados → Vincular con número de teléfono → ingresa: ${codigo}`,
+      instrucciones: `En tu WhatsApp ve a: Dispositivos vinculados → Vincular con número de teléfono → ingresa: ${codigo}`,
     });
   } catch (err) {
     res.status(500).json({
@@ -72,6 +91,9 @@ router.post("/bot/codigo-pareo", async (req, res) => {
   }
 });
 
+// ═════════════════════════════════════════════════════════
+// ELIMINAR SESIÓN (resetear bot)
+// ═════════════════════════════════════════════════════════
 router.delete("/bot/sesion", (_req, res) => {
   try {
     if (fs.existsSync(AUTH_FOLDER)) {
@@ -90,27 +112,32 @@ router.delete("/bot/sesion", (_req, res) => {
   }
 });
 
+// ═════════════════════════════════════════════════════════
+// PROCESAR PAGO (desde Tasker)
+// ═════════════════════════════════════════════════════════
 router.post("/bot/pago", async (req, res) => {
   if (!verificarToken(req, res)) return;
 
-  const { nombreRecibo, monto, fecha, usuario, contrasena, mensajePersonalizado } = req.body;
+  const { nombreCliente, telefono, usuario, contrasena, plan, monto, fecha } =
+    req.body;
 
-  if (!nombreRecibo || !usuario || !contrasena) {
+  if (!nombreCliente || !telefono || !usuario || !contrasena) {
     res.status(400).json({
       ok: false,
-      mensaje: "Faltan campos requeridos: nombreRecibo, usuario, contrasena",
+      mensaje: "Faltan campos: nombreCliente, telefono, usuario, contrasena",
     });
     return;
   }
 
   try {
     const resultado = await procesarPago({
-      nombreRecibo,
-      monto,
-      fecha,
+      nombreCliente,
+      telefono,
       usuario,
       contrasena,
-      mensajePersonalizado,
+      plan,
+      monto,
+      fecha,
     });
     res.json(resultado);
   } catch (error) {
@@ -122,6 +149,109 @@ router.post("/bot/pago", async (req, res) => {
   }
 });
 
+// ═════════════════════════════════════════════════════════
+// ENVIAR MENSAJE PERSONALIZADO
+// ═════════════════════════════════════════════════════════
+router.post("/bot/mensaje", async (req, res) => {
+  if (!verificarToken(req, res)) return;
+
+  const { telefono, mensaje } = req.body;
+
+  if (!telefono || !mensaje) {
+    res.status(400).json({
+      ok: false,
+      mensaje: "Se requiere: telefono y mensaje",
+    });
+    return;
+  }
+
+  try {
+    await enviarMensaje(telefono, mensaje);
+    res.json({
+      ok: true,
+      mensaje: "Mensaje enviado correctamente",
+    });
+  } catch (err) {
+    res.status(500).json({
+      ok: false,
+      mensaje: err instanceof Error ? err.message : "Error al enviar mensaje",
+    });
+  }
+});
+
+// ═════════════════════════════════════════════════════════
+// ENVIAR IMAGEN
+// ═════════════════════════════════════════════════════════
+router.post("/bot/imagen", async (req, res) => {
+  if (!verificarToken(req, res)) return;
+
+  const { telefono, url, pie } = req.body;
+
+  if (!telefono || !url) {
+    res.status(400).json({
+      ok: false,
+      mensaje: "Se requiere: telefono y url (HTTPS)",
+    });
+    return;
+  }
+
+  if (!url.startsWith("https://")) {
+    res.status(400).json({
+      ok: false,
+      mensaje: "La URL debe comenzar con https://",
+    });
+    return;
+  }
+
+  try {
+    const resultado = await enviarImagenPersonalizada(telefono, url, pie);
+    res.json(resultado);
+  } catch (err) {
+    res.status(500).json({
+      ok: false,
+      mensaje: err instanceof Error ? err.message : "Error al enviar imagen",
+    });
+  }
+});
+
+// ═════════════════════════════════════════════════════════
+// ENVIAR VIDEO
+// ═════════════════════════════════════════════════════════
+router.post("/bot/video", async (req, res) => {
+  if (!verificarToken(req, res)) return;
+
+  const { telefono, url, pie } = req.body;
+
+  if (!telefono || !url) {
+    res.status(400).json({
+      ok: false,
+      mensaje: "Se requiere: telefono y url (HTTPS)",
+    });
+    return;
+  }
+
+  if (!url.startsWith("https://")) {
+    res.status(400).json({
+      ok: false,
+      mensaje: "La URL debe comenzar con https://",
+    });
+    return;
+  }
+
+  try {
+    const resultado = await enviarVideoPersonalizado(telefono, url, pie);
+    res.json(resultado);
+  } catch (err) {
+    res.status(500).json({
+      ok: false,
+      mensaje: err instanceof Error ? err.message : "Error al enviar video",
+    });
+  }
+});
+
+// ═════════════════════════════════════════════════════════
+// PING (para UptimeRobot)
+// ═════════════════════════════════════════════════════════
 router.get("/ping", (_req, res) => {
   res.json({ status: "ok", timestamp: new Date().toISOString() });
 });
