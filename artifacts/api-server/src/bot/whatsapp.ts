@@ -15,6 +15,7 @@ import {
   RESPUESTA_DESCONOCIDA,
   COMANDOS_ESPECIALES,
   ACTIVACION_EXITOSA,
+  PALABRAS_SALUDO,
 } from "./responses.js";
 import { enviarImagen, enviarVideo } from "./media-handler.js";
 
@@ -238,7 +239,7 @@ async function manejarMensaje(jid: string, texto: string) {
       return;
     }
 
-    // Buscar en respuestas por número (1, 2, 3, 4, A, B, C, D, E, F)
+    // Buscar en respuestas por número (1, 2, 3, 4, 1.1, 1.2, 1.3, A, B, C, D, E, F, etc.)
     if (RESPUESTAS_NUMEROS[textoUpper]) {
       console.log(`   ✅ Encontrado en RESPUESTAS_NUMEROS`);
       const respuestas = RESPUESTAS_NUMEROS[textoUpper];
@@ -252,11 +253,10 @@ async function manejarMensaje(jid: string, texto: string) {
       return;
     }
 
-    // Saludo inicial (HOLA, HI, START, etc.)
-    if (
-      ["HOLA", "HI", "INICIO", "START", "HELP", "🤖"].includes(textoUpper)
-    ) {
-      console.log(`   ✅ Coincide con saludo inicial`);
+    // Detectar saludos (palabras clave de saludo)
+    const esUnSaludo = PALABRAS_SALUDO.some((palabra) => textoUpper.includes(palabra));
+    if (esUnSaludo) {
+      console.log(`   ✅ Detectado como saludo`);
       console.log(`   → Enviando saludo...`);
       await sock!.sendMessage(jid, { text: SALUDO_INICIAL });
       console.log(`   ✅ Saludo enviado`);

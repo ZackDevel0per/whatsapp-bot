@@ -247,16 +247,46 @@ Express 5 API server + Bot de WhatsApp.
 
 ---
 
+## Menú de Planes Actualizado
+
+El bot ahora ofrece un flujo interactivo de planes:
+
+**Opción 1 → Ver Planes**
+- Pregunta: "¿Para cuántos dispositivos requiere el servicio?"
+- Opciones: 1, 2, 3 dispositivos
+- Submenuú con 4 duraciones cada uno (1, 3, 6, 12 meses)
+- Precios actualizados con bonificaciones por duración
+
+**Nuevos Comandos de Planes:**
+- **1.1** → Planes 1 dispositivo (Bs 29, 82, 155, 300)
+- **1.2** → Planes 2 dispositivos (Bs 35, 100, 190, 380)
+- **1.3** → Planes 3 dispositivos (Bs 40, 115, 225, 440)
+- **A-D** → Contratar plan 1 dispositivo
+- **E-H** → Contratar plan 2 dispositivos
+- **I-L** → Contratar plan 3 dispositivos
+
+## Detección Mejorada de Saludos
+
+El bot ahora reconoce automáticamente estos saludos y responde con el menú inicial:
+- "Hola", "Hi", "Buenos días", "Buenas noches", "Buenas tardes"
+- "Buen día", "Buena noche", "Buena tarde"
+- "¿Cuáles son los planes?", "Quiero información"
+- "Más información", "Planes", "Contratar", "Suscripción"
+- "¿Cuánto cuesta?", "Precios", "Precio"
+- Cualquier mensaje que contenga estas palabras clave
+
+**Beneficio:** Ya no necesitas escribir exactamente "HOLA". El bot es inteligente y detecta intención.
+
 ## Próximos pasos
 
 1. ✅ Bot conectado a WhatsApp
 2. ✅ Respuestas personalizables
-3. ✅ Soporte para fotos y videos
-4. 📖 Lee `GUIA_TASKER.md` para configurar automatización
-5. 📊 Lee `ANALISIS_RECURSOS.md` para entender consumo
-6. 🚀 Personaliza `src/bot/responses.ts` con tus mensajes
+3. ✅ Planes actualizados con tu estructura
+4. ✅ Detección mejorada de saludos
+5. 📖 Lee `GUIA_TASKER.md` para configurar automatización
+6. 📊 Lee `ANALISIS_RECURSOS.md` para entender consumo
 7. 📱 Descarga Tasker en Android y automatiza pagos
-8. 🔧 Edita `src/bot/planes.ts` con tus planes reales
+8. 🧪 Prueba escribiendo: "Buenos días", "¿Qué planes tienen?", "Hola"
 
 ---
 

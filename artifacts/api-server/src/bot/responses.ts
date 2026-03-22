@@ -49,30 +49,64 @@ export const RESPUESTAS_NUMEROS: Record<string, RespuestaMedia[]> = {
   "1": [
     {
       tipo: "text",
-      contenido: `📊 *Nuestros Planes*
+      contenido: `📱 *¿Para cuántos dispositivos requiere el servicio?*
 
-💎 *Plan Básico* — Bs 103/mes
-• 100+ canales
-• HD en hasta 2 dispositivos
-• Soporte 24/7
+*1️⃣* → 1 dispositivo
+*2️⃣* → 2 dispositivos
+*3️⃣* → 3 dispositivos
 
-💎 *Plan Premium* — Bs 150/mes
-• 200+ canales
-• 4K en hasta 4 dispositivos
-• Cine en demanda
-• Sin publicidades
+_Selecciona la opción que necesitas_`,
+    },
+  ],
 
-💎 *Plan VIP* — Bs 200/mes
-• 300+ canales
-• 4K en hasta 6 dispositivos
-• Acceso total a películas
-• Prioridad en soporte
+  "1.1": [
+    {
+      tipo: "text",
+      contenido: `📺 *Planes - 1 Dispositivo*
 
-_¿Cuál plan te interesa?_
+💰 *1 MES* → Bs 29
+💰 *3 MESES* → Bs 82
+💰 *6 MESES* → Bs 155 (+1 mes gratis = 7 meses)
+💰 *12 MESES* → Bs 300 (+2 meses gratis = 14 meses)
 
-*A* → Contratar Plan Básico
-*B* → Contratar Plan Premium
-*C* → Contratar Plan VIP`,
+*A* → Contratar 1 mes
+*B* → Contratar 3 meses
+*C* → Contratar 6 meses
+*D* → Contratar 12 meses`,
+    },
+  ],
+
+  "1.2": [
+    {
+      tipo: "text",
+      contenido: `📺 *Planes - 2 Dispositivos*
+
+💰 *1 MES* → Bs 35
+💰 *3 MESES* → Bs 100
+💰 *6 MESES* → Bs 190 (+1 mes gratis = 7 meses)
+💰 *12 MESES* → Bs 380 (+2 meses gratis = 14 meses)
+
+*E* → Contratar 1 mes
+*F* → Contratar 3 meses
+*G* → Contratar 6 meses
+*H* → Contratar 12 meses`,
+    },
+  ],
+
+  "1.3": [
+    {
+      tipo: "text",
+      contenido: `📺 *Planes - 3 Dispositivos*
+
+💰 *1 MES* → Bs 40
+💰 *3 MESES* → Bs 115
+💰 *6 MESES* → Bs 225 (+1 mes gratis = 7 meses)
+💰 *12 MESES* → Bs 440 (+2 meses gratis = 14 meses)
+
+*I* → Contratar 1 mes
+*J* → Contratar 3 meses
+*K* → Contratar 6 meses
+*L* → Contratar 12 meses`,
     },
   ],
 
@@ -85,9 +119,10 @@ _¿Cuál plan te interesa?_
 ✅ Señal HD y 4K disponible
 ✅ Miles de películas y series
 ✅ Acceso desde cualquier dispositivo
+✅ Múltiples dispositivos simultáneamente
 ✅ Cancelación sin penalización
-✅ Atención al cliente 24/7
 ✅ Pago seguro y rápido
+✅ Atención al cliente 24/7
 
 _Contrata ahora y obtén 7 días gratis_ 🎁
 
@@ -125,21 +160,21 @@ Ya tienes una cuenta registrada.
 
 _¿Ya realizaste tu pago?_
 
-Si es así, escriba *CONFIRMAR* para validar.
+Si es así, escribe *CONFIRMAR* para validar.
 
 *1* → Volver al menú`,
     },
   ],
 
-  // Planes por letra
+  // Planes por letra (1 dispositivo)
   "A": [
     {
       tipo: "text",
-      contenido: `✅ *Plan Básico Seleccionado*
-💰 Bs 103/mes
+      contenido: `✅ *Plan Seleccionado: 1 Dispositivo - 1 Mes*
+💰 Bs 29
 
 Para completar tu activación:
-1. Realiza un pago de *Bs 103*
+1. Realiza un pago de *Bs 29*
 2. Envía comprobante o espera validación
 3. Recibirás tus credenciales automáticamente
 
@@ -152,11 +187,11 @@ _Si ya pagaste, escribe: CONFIRMAR_
   "B": [
     {
       tipo: "text",
-      contenido: `✅ *Plan Premium Seleccionado*
-💰 Bs 150/mes
+      contenido: `✅ *Plan Seleccionado: 1 Dispositivo - 3 Meses*
+💰 Bs 82
 
 Para completar tu activación:
-1. Realiza un pago de *Bs 150*
+1. Realiza un pago de *Bs 82*
 2. Envía comprobante o espera validación
 3. Recibirás tus credenciales automáticamente
 
@@ -169,11 +204,11 @@ _Si ya pagaste, escribe: CONFIRMAR_
   "C": [
     {
       tipo: "text",
-      contenido: `✅ *Plan VIP Seleccionado*
-💰 Bs 200/mes
+      contenido: `✅ *Plan Seleccionado: 1 Dispositivo - 6 Meses*
+💰 Bs 155 🎁 +1 mes gratis (Total: 7 meses)
 
 Para completar tu activación:
-1. Realiza un pago de *Bs 200*
+1. Realiza un pago de *Bs 155*
 2. Envía comprobante o espera validación
 3. Recibirás tus credenciales automáticamente
 
@@ -183,8 +218,163 @@ _Si ya pagaste, escribe: CONFIRMAR_
     },
   ],
 
-  // Soporte por letra
   "D": [
+    {
+      tipo: "text",
+      contenido: `✅ *Plan Seleccionado: 1 Dispositivo - 12 Meses*
+💰 Bs 300 🎁 +2 meses gratis (Total: 14 meses)
+
+Para completar tu activación:
+1. Realiza un pago de *Bs 300*
+2. Envía comprobante o espera validación
+3. Recibirás tus credenciales automáticamente
+
+_Si ya pagaste, escribe: CONFIRMAR_
+
+*1* → Volver al menú`,
+    },
+  ],
+
+  // Planes por letra (2 dispositivos)
+  "E": [
+    {
+      tipo: "text",
+      contenido: `✅ *Plan Seleccionado: 2 Dispositivos - 1 Mes*
+💰 Bs 35
+
+Para completar tu activación:
+1. Realiza un pago de *Bs 35*
+2. Envía comprobante o espera validación
+3. Recibirás tus credenciales automáticamente
+
+_Si ya pagaste, escribe: CONFIRMAR_
+
+*1* → Volver al menú`,
+    },
+  ],
+
+  "F": [
+    {
+      tipo: "text",
+      contenido: `✅ *Plan Seleccionado: 2 Dispositivos - 3 Meses*
+💰 Bs 100
+
+Para completar tu activación:
+1. Realiza un pago de *Bs 100*
+2. Envía comprobante o espera validación
+3. Recibirás tus credenciales automáticamente
+
+_Si ya pagaste, escribe: CONFIRMAR_
+
+*1* → Volver al menú`,
+    },
+  ],
+
+  "G": [
+    {
+      tipo: "text",
+      contenido: `✅ *Plan Seleccionado: 2 Dispositivos - 6 Meses*
+💰 Bs 190 🎁 +1 mes gratis (Total: 7 meses)
+
+Para completar tu activación:
+1. Realiza un pago de *Bs 190*
+2. Envía comprobante o espera validación
+3. Recibirás tus credenciales automáticamente
+
+_Si ya pagaste, escribe: CONFIRMAR_
+
+*1* → Volver al menú`,
+    },
+  ],
+
+  "H": [
+    {
+      tipo: "text",
+      contenido: `✅ *Plan Seleccionado: 2 Dispositivos - 12 Meses*
+💰 Bs 380 🎁 +2 meses gratis (Total: 14 meses)
+
+Para completar tu activación:
+1. Realiza un pago de *Bs 380*
+2. Envía comprobante o espera validación
+3. Recibirás tus credenciales automáticamente
+
+_Si ya pagaste, escribe: CONFIRMAR_
+
+*1* → Volver al menú`,
+    },
+  ],
+
+  // Planes por letra (3 dispositivos)
+  "I": [
+    {
+      tipo: "text",
+      contenido: `✅ *Plan Seleccionado: 3 Dispositivos - 1 Mes*
+💰 Bs 40
+
+Para completar tu activación:
+1. Realiza un pago de *Bs 40*
+2. Envía comprobante o espera validación
+3. Recibirás tus credenciales automáticamente
+
+_Si ya pagaste, escribe: CONFIRMAR_
+
+*1* → Volver al menú`,
+    },
+  ],
+
+  "J": [
+    {
+      tipo: "text",
+      contenido: `✅ *Plan Seleccionado: 3 Dispositivos - 3 Meses*
+💰 Bs 115
+
+Para completar tu activación:
+1. Realiza un pago de *Bs 115*
+2. Envía comprobante o espera validación
+3. Recibirás tus credenciales automáticamente
+
+_Si ya pagaste, escribe: CONFIRMAR_
+
+*1* → Volver al menú`,
+    },
+  ],
+
+  "K": [
+    {
+      tipo: "text",
+      contenido: `✅ *Plan Seleccionado: 3 Dispositivos - 6 Meses*
+💰 Bs 225 🎁 +1 mes gratis (Total: 7 meses)
+
+Para completar tu activación:
+1. Realiza un pago de *Bs 225*
+2. Envía comprobante o espera validación
+3. Recibirás tus credenciales automáticamente
+
+_Si ya pagaste, escribe: CONFIRMAR_
+
+*1* → Volver al menú`,
+    },
+  ],
+
+  "L": [
+    {
+      tipo: "text",
+      contenido: `✅ *Plan Seleccionado: 3 Dispositivos - 12 Meses*
+💰 Bs 440 🎁 +2 meses gratis (Total: 14 meses)
+
+Para completar tu activación:
+1. Realiza un pago de *Bs 440*
+2. Envía comprobante o espera validación
+3. Recibirás tus credenciales automáticamente
+
+_Si ya pagaste, escribe: CONFIRMAR_
+
+*1* → Volver al menú`,
+    },
+  ],
+
+  // Soporte
+  "Problema de conexión": [
     {
       tipo: "text",
       contenido: `🔧 *No puedo conectarme*
@@ -202,7 +392,7 @@ Si persiste, contáctanos:
     },
   ],
 
-  "E": [
+  "Problema de video": [
     {
       tipo: "text",
       contenido: `🔧 *El video se corta*
@@ -221,7 +411,7 @@ Soluciones:
     },
   ],
 
-  "F": [
+  "Problema de login": [
     {
       tipo: "text",
       contenido: `🔧 *Problema de Login*
@@ -290,10 +480,10 @@ export const COMANDOS_ESPECIALES: Record<string, RespuestaMedia[]> = {
 *3* → Soporte
 *4* → Activar
 
-*Dentro de soporte:*
-*D* → Conexión
-*E* → Video se corta
-*F* → Problema login
+*Dentro de planes:*
+*1.1* → 1 dispositivo
+*1.2* → 2 dispositivos
+*1.3* → 3 dispositivos
 
 *Otros:*
 *HOLA* → Volver al inicio
@@ -327,3 +517,62 @@ _¿Ya pagaste?_ Escribe: CONFIRMAR
     },
   ],
 };
+
+// ═══════════════════════════════════════════════════════════
+// PALABRAS CLAVE PARA SALUDOS
+// ═══════════════════════════════════════════════════════════
+export const PALABRAS_SALUDO = [
+  "HOLA",
+  "HI",
+  "BUENOS",
+  "BUENOS DÍAS",
+  "BUENOS DÍAs",
+  "BUENOS DIAS",
+  "BUENAS",
+  "BUENAS NOCHES",
+  "BUENAS NOCHES",
+  "BUENAS TARDES",
+  "BUENA NOCHE",
+  "BUENA TARDE",
+  "BUEN DÍA",
+  "BUEN DIA",
+  "HOLA BUENOS",
+  "INICIO",
+  "START",
+  "HELP",
+  "INFORMACIÓN",
+  "INFORMACION",
+  "QUIERO INFORMACIÓN",
+  "QUIERO INFORMACION",
+  "MÁS INFORMACIÓN",
+  "MAS INFORMACION",
+  "DAME INFO",
+  "¿CUÁLES SON LOS PLANES?",
+  "CUALES SON LOS PLANES",
+  "QUE OFRECES",
+  "QUE PLANES TIENES",
+  "PLANES",
+  "CONTRATAR",
+  "QUIERO CONTRATAR",
+  "QUIERO SUSCRIBIRME",
+  "SUSCRIPCIÓN",
+  "SUSCRIPCION",
+  "SUBSCRIBE",
+  "PRECIO",
+  "PRECIOS",
+  "COSTO",
+  "CUÁNTO CUESTA",
+  "CUANTO CUESTA",
+  "VALOR",
+  "🤖",
+];
+
+/**
+ * Reemplaza las variables {{variable}} en un mensaje con valores reales.
+ */
+export function formatearMensaje(
+  plantilla: string,
+  vars: Record<string, string | undefined>
+): string {
+  return plantilla.replace(/\{\{(\w+)\}\}/g, (_, key) => vars[key] ?? "");
+}
