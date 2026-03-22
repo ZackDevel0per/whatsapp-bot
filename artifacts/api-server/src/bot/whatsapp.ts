@@ -101,13 +101,16 @@ export async function conectarBot() {
       keys: makeCacheableSignalKeyStore(state.keys, logger),
     },
     generateHighQualityLinkPreview: false,
-    syncFullHistory: false,
+    syncFullHistory: true, // CAMBIO: Sincronizar historial completo
+    markOnlineOnConnect: true, // Marcar como en línea al conectar
+    downloadHistory: false,
     shouldIgnoreJid: (jid) =>
       jid.endsWith("@g.us") || jid.endsWith("@broadcast"),
   });
 
   sock.ev.on("connection.update", (update) => {
     const { connection, lastDisconnect, qr } = update;
+    console.log(`🔔 connection.update:`, { connection, hasQR: !!qr, hasError: !!lastDisconnect?.error });
 
     if (qr) {
       ultimoQR = qr;
@@ -128,13 +131,13 @@ export async function conectarBot() {
       estadoConexion = "desconectado";
       ultimoQR = null;
       codigoPareoPendiente = null;
-      console.log("Conexión cerrada. Razón:", razon);
+      console.log("🔴 Conexión cerrada. Razón:", razon);
       if (debeReconectar) {
-        console.log("Reconectando en 5 segundos...");
+        console.log("⏳ Reconectando en 5 segundos...");
         setTimeout(conectarBot, 5000);
       } else {
         sock = null;
-        console.log("Sesión cerrada. Llama a DELETE /api/bot/sesion y reinicia.");
+        console.log("❌ Sesión cerrada. Llama a DELETE /api/bot/sesion y reinicia.");
       }
     }
 
@@ -144,6 +147,11 @@ export async function conectarBot() {
       codigoPareoPendiente = null;
       console.log("✅ Bot de WhatsApp conectado correctamente!");
     }
+  });
+
+  // Agregar evento para todas las actualizaciones
+  sock.ev.on("connection.status", (update) => {
+    console.log(`🔌 connection.status:`, update);
   });
 
   sock.ev.on("creds.update", saveCreds);
