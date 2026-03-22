@@ -149,27 +149,56 @@ export async function conectarBot() {
   sock.ev.on("creds.update", saveCreds);
 
   sock.ev.on("messages.upsert", async ({ messages, type }) => {
-    if (type !== "notify") return;
+    console.log(`📩 Evento messages.upsert: type=${type}, cantidad=${messages.length}`);
+    
+    if (type !== "notify") {
+      console.log(`   → Ignorando (type !== notify)`);
+      return;
+    }
 
     for (const msg of messages) {
-      if (msg.key.fromMe) continue;
-      if (!msg.message) continue;
+      console.log(`   → Procesando mensaje:`, {
+        fromMe: msg.key.fromMe,
+        remoteJid: msg.key.remoteJid,
+        hasMessage: !!msg.message,
+        messageKeys: msg.message ? Object.keys(msg.message) : [],
+      });
+
+      if (msg.key.fromMe) {
+        console.log(`   → Ignorando: Es de nosotros (fromMe=true)`);
+        continue;
+      }
+      if (!msg.message) {
+        console.log(`   → Ignorando: Sin contenido`);
+        continue;
+      }
 
       const remitente = msg.key.remoteJid;
-      if (!remitente || remitente.endsWith("@g.us") || remitente.endsWith("@broadcast"))
+      if (!remitente || remitente.endsWith("@g.us") || remitente.endsWith("@broadcast")) {
+        console.log(`   → Ignorando: Grupo o broadcast`);
         continue;
+      }
 
       const texto =
         msg.message.conversation ||
         msg.message.extendedTextMessage?.text ||
+        msg.message.imageMessage?.caption ||
+        msg.message.videoMessage?.caption ||
         "";
 
-      if (!texto) continue;
+      if (!texto) {
+        console.log(`   → Ignorando: Sin texto`);
+        continue;
+      }
 
-      if (!botActivo) continue;
+      if (!botActivo) {
+        console.log(`   → Ignorando: Bot desactivado`);
+        continue;
+      }
 
+      console.log(`✅ Procesando mensaje de ${remitente}: "${texto}"`);
       await manejarMensaje(remitente, texto.trim()).catch((err) => {
-        console.error("Error manejando mensaje de", remitente, ":", err);
+        console.error("❌ Error manejando mensaje de", remitente, ":", err);
       });
     }
   });
@@ -184,15 +213,18 @@ async function manejarMensaje(jid: string, texto: string) {
     hora: Date.now(),
   };
 
-  console.log(`📨 ${jid}: "${texto}"`);
+  console.log(`📨 ${jid}: "${texto}" (upper: "${textoUpper}")`);
 
   try {
     // Buscar en comandos especiales (HOLA, AYUDA, ESTADO, etc.)
     if (COMANDOS_ESPECIALES[textoUpper]) {
+      console.log(`   ✅ Encontrado en COMANDOS_ESPECIALES`);
       const respuestas = COMANDOS_ESPECIALES[textoUpper];
       for (const resp of respuestas) {
         if (resp.tipo === "text") {
+          console.log(`   → Enviando respuesta...`);
           await sock!.sendMessage(jid, { text: resp.contenido });
+          console.log(`   ✅ Enviado`);
         }
       }
       return;
@@ -200,10 +232,13 @@ async function manejarMensaje(jid: string, texto: string) {
 
     // Buscar en respuestas por número (1, 2, 3, 4, A, B, C, D, E, F)
     if (RESPUESTAS_NUMEROS[textoUpper]) {
+      console.log(`   ✅ Encontrado en RESPUESTAS_NUMEROS`);
       const respuestas = RESPUESTAS_NUMEROS[textoUpper];
       for (const resp of respuestas) {
         if (resp.tipo === "text") {
+          console.log(`   → Enviando respuesta...`);
           await sock!.sendMessage(jid, { text: resp.contenido });
+          console.log(`   ✅ Enviado`);
         }
       }
       return;
@@ -213,19 +248,24 @@ async function manejarMensaje(jid: string, texto: string) {
     if (
       ["HOLA", "HI", "INICIO", "START", "HELP", "🤖"].includes(textoUpper)
     ) {
+      console.log(`   ✅ Coincide con saludo inicial`);
+      console.log(`   → Enviando saludo...`);
       await sock!.sendMessage(jid, { text: SALUDO_INICIAL });
+      console.log(`   ✅ Saludo enviado`);
       return;
     }
 
     // Si no reconoce el comando
+    console.log(`   ⚠️ Comando no reconocido. Enviando respuesta por defecto.`);
     await sock!.sendMessage(jid, { text: RESPUESTA_DESCONOCIDA });
+    console.log(`   ✅ Respuesta por defecto enviada`);
   } catch (err) {
-    console.error("Error en manejarMensaje:", err);
+    console.error("❌ Error en manejarMensaje:", err);
     await sock!
       .sendMessage(jid, {
         text: "❌ Hubo un error. Por favor intenta de nuevo.",
       })
-      .catch(() => {});
+      .catch((e) => console.error("Error enviando mensaje de error:", e));
   }
 }
 
