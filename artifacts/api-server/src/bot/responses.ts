@@ -4,6 +4,11 @@
  * ║    Modifica aquí todos los mensajes del bot sin           ║
  * ║    tocar la lógica. Puedes agregar fotos, videos, etc.    ║
  * ╚══════════════════════════════════════════════════════════╝
+ *
+ * DONDE EDITAR PLANES:
+ * 1. Todos los textos de planes están aquí (responses.ts)
+ * 2. Los precios y información están en: src/bot/planes.ts
+ * 3. Para reiniciar sin desconectar: Solo reinicia el workflow desde Replit
  */
 
 /**
@@ -16,8 +21,8 @@
 
 export interface RespuestaMedia {
   tipo: "text" | "image" | "video" | "document";
-  contenido: string; // Texto o URL (https://)
-  caption?: string; // Pie de foto/video (opcional)
+  contenido: string;
+  caption?: string;
 }
 
 export interface RespuestaBot {
@@ -26,7 +31,7 @@ export interface RespuestaBot {
 }
 
 // ═══════════════════════════════════════════════════════════
-// SALUDO INICIAL - Lo que ve cuando escribe primero
+// SALUDO INICIAL
 // ═══════════════════════════════════════════════════════════
 export const SALUDO_INICIAL = `👋 *¡Hola! Bienvenido a TV Internet*
 
@@ -42,7 +47,7 @@ Somos tu mejor opción en entretenimiento en línea.
 _Escribe el número que prefieres_ ⬇️`;
 
 // ═══════════════════════════════════════════════════════════
-// RESPUESTAS POR NÚMERO (1, 2, 3, 4, etc.)
+// RESPUESTAS POR NÚMERO/LETRA
 // ═══════════════════════════════════════════════════════════
 
 export const RESPUESTAS_NUMEROS: Record<string, RespuestaMedia[]> = {
@@ -51,15 +56,18 @@ export const RESPUESTAS_NUMEROS: Record<string, RespuestaMedia[]> = {
       tipo: "text",
       contenido: `📱 *¿Para cuántos dispositivos requiere el servicio?*
 
-*1️⃣* → 1 dispositivo
-*2️⃣* → 2 dispositivos
-*3️⃣* → 3 dispositivos
+*P️⃣* → 1 dispositivo
+*Q️⃣* → 2 dispositivos
+*R️⃣* → 3 dispositivos
 
 _Selecciona la opción que necesitas_`,
     },
   ],
 
-  "1.1": [
+  // ═══════════════════════════════════════════════════════════
+  // PLANES 1 DISPOSITIVO (Letra P)
+  // ═══════════════════════════════════════════════════════════
+  "P": [
     {
       tipo: "text",
       contenido: `📺 *Planes - 1 Dispositivo*
@@ -69,14 +77,85 @@ _Selecciona la opción que necesitas_`,
 💰 *6 MESES* → Bs 155 (+1 mes gratis = 7 meses)
 💰 *12 MESES* → Bs 300 (+2 meses gratis = 14 meses)
 
-*A* → Contratar 1 mes
-*B* → Contratar 3 meses
-*C* → Contratar 6 meses
-*D* → Contratar 12 meses`,
+*P1* → Contratar 1 mes (Bs 29)
+*P2* → Contratar 3 meses (Bs 82)
+*P3* → Contratar 6 meses (Bs 155)
+*P4* → Contratar 12 meses (Bs 300)`,
     },
   ],
 
-  "1.2": [
+  "P1": [
+    {
+      tipo: "text",
+      contenido: `✅ *Plan Seleccionado: 1 Dispositivo - 1 Mes*
+💰 Bs 29
+
+Para completar tu activación:
+1. Realiza un pago de *Bs 29*
+2. Espera validación automática
+3. Recibirás tus credenciales
+
+_¿Ya pagaste?_ Escribe: CONFIRMAR
+
+*1* → Volver al menú`,
+    },
+  ],
+
+  "P2": [
+    {
+      tipo: "text",
+      contenido: `✅ *Plan Seleccionado: 1 Dispositivo - 3 Meses*
+💰 Bs 82
+
+Para completar tu activación:
+1. Realiza un pago de *Bs 82*
+2. Espera validación automática
+3. Recibirás tus credenciales
+
+_¿Ya pagaste?_ Escribe: CONFIRMAR
+
+*1* → Volver al menú`,
+    },
+  ],
+
+  "P3": [
+    {
+      tipo: "text",
+      contenido: `✅ *Plan Seleccionado: 1 Dispositivo - 6 Meses*
+💰 Bs 155 🎁 +1 mes gratis (Total: 7 meses)
+
+Para completar tu activación:
+1. Realiza un pago de *Bs 155*
+2. Espera validación automática
+3. Recibirás tus credenciales
+
+_¿Ya pagaste?_ Escribe: CONFIRMAR
+
+*1* → Volver al menú`,
+    },
+  ],
+
+  "P4": [
+    {
+      tipo: "text",
+      contenido: `✅ *Plan Seleccionado: 1 Dispositivo - 12 Meses*
+💰 Bs 300 🎁 +2 meses gratis (Total: 14 meses)
+
+Para completar tu activación:
+1. Realiza un pago de *Bs 300*
+2. Espera validación automática
+3. Recibirás tus credenciales
+
+_¿Ya pagaste?_ Escribe: CONFIRMAR
+
+*1* → Volver al menú`,
+    },
+  ],
+
+  // ═══════════════════════════════════════════════════════════
+  // PLANES 2 DISPOSITIVOS (Letra Q)
+  // ═══════════════════════════════════════════════════════════
+  "Q": [
     {
       tipo: "text",
       contenido: `📺 *Planes - 2 Dispositivos*
@@ -86,14 +165,85 @@ _Selecciona la opción que necesitas_`,
 💰 *6 MESES* → Bs 190 (+1 mes gratis = 7 meses)
 💰 *12 MESES* → Bs 380 (+2 meses gratis = 14 meses)
 
-*E* → Contratar 1 mes
-*F* → Contratar 3 meses
-*G* → Contratar 6 meses
-*H* → Contratar 12 meses`,
+*Q1* → Contratar 1 mes (Bs 35)
+*Q2* → Contratar 3 meses (Bs 100)
+*Q3* → Contratar 6 meses (Bs 190)
+*Q4* → Contratar 12 meses (Bs 380)`,
     },
   ],
 
-  "1.3": [
+  "Q1": [
+    {
+      tipo: "text",
+      contenido: `✅ *Plan Seleccionado: 2 Dispositivos - 1 Mes*
+💰 Bs 35
+
+Para completar tu activación:
+1. Realiza un pago de *Bs 35*
+2. Espera validación automática
+3. Recibirás tus credenciales
+
+_¿Ya pagaste?_ Escribe: CONFIRMAR
+
+*1* → Volver al menú`,
+    },
+  ],
+
+  "Q2": [
+    {
+      tipo: "text",
+      contenido: `✅ *Plan Seleccionado: 2 Dispositivos - 3 Meses*
+💰 Bs 100
+
+Para completar tu activación:
+1. Realiza un pago de *Bs 100*
+2. Espera validación automática
+3. Recibirás tus credenciales
+
+_¿Ya pagaste?_ Escribe: CONFIRMAR
+
+*1* → Volver al menú`,
+    },
+  ],
+
+  "Q3": [
+    {
+      tipo: "text",
+      contenido: `✅ *Plan Seleccionado: 2 Dispositivos - 6 Meses*
+💰 Bs 190 🎁 +1 mes gratis (Total: 7 meses)
+
+Para completar tu activación:
+1. Realiza un pago de *Bs 190*
+2. Espera validación automática
+3. Recibirás tus credenciales
+
+_¿Ya pagaste?_ Escribe: CONFIRMAR
+
+*1* → Volver al menú`,
+    },
+  ],
+
+  "Q4": [
+    {
+      tipo: "text",
+      contenido: `✅ *Plan Seleccionado: 2 Dispositivos - 12 Meses*
+💰 Bs 380 🎁 +2 meses gratis (Total: 14 meses)
+
+Para completar tu activación:
+1. Realiza un pago de *Bs 380*
+2. Espera validación automática
+3. Recibirás tus credenciales
+
+_¿Ya pagaste?_ Escribe: CONFIRMAR
+
+*1* → Volver al menú`,
+    },
+  ],
+
+  // ═══════════════════════════════════════════════════════════
+  // PLANES 3 DISPOSITIVOS (Letra R)
+  // ═══════════════════════════════════════════════════════════
+  "R": [
     {
       tipo: "text",
       contenido: `📺 *Planes - 3 Dispositivos*
@@ -103,13 +253,84 @@ _Selecciona la opción que necesitas_`,
 💰 *6 MESES* → Bs 225 (+1 mes gratis = 7 meses)
 💰 *12 MESES* → Bs 440 (+2 meses gratis = 14 meses)
 
-*I* → Contratar 1 mes
-*J* → Contratar 3 meses
-*K* → Contratar 6 meses
-*L* → Contratar 12 meses`,
+*R1* → Contratar 1 mes (Bs 40)
+*R2* → Contratar 3 meses (Bs 115)
+*R3* → Contratar 6 meses (Bs 225)
+*R4* → Contratar 12 meses (Bs 440)`,
     },
   ],
 
+  "R1": [
+    {
+      tipo: "text",
+      contenido: `✅ *Plan Seleccionado: 3 Dispositivos - 1 Mes*
+💰 Bs 40
+
+Para completar tu activación:
+1. Realiza un pago de *Bs 40*
+2. Espera validación automática
+3. Recibirás tus credenciales
+
+_¿Ya pagaste?_ Escribe: CONFIRMAR
+
+*1* → Volver al menú`,
+    },
+  ],
+
+  "R2": [
+    {
+      tipo: "text",
+      contenido: `✅ *Plan Seleccionado: 3 Dispositivos - 3 Meses*
+💰 Bs 115
+
+Para completar tu activación:
+1. Realiza un pago de *Bs 115*
+2. Espera validación automática
+3. Recibirás tus credenciales
+
+_¿Ya pagaste?_ Escribe: CONFIRMAR
+
+*1* → Volver al menú`,
+    },
+  ],
+
+  "R3": [
+    {
+      tipo: "text",
+      contenido: `✅ *Plan Seleccionado: 3 Dispositivos - 6 Meses*
+💰 Bs 225 🎁 +1 mes gratis (Total: 7 meses)
+
+Para completar tu activación:
+1. Realiza un pago de *Bs 225*
+2. Espera validación automática
+3. Recibirás tus credenciales
+
+_¿Ya pagaste?_ Escribe: CONFIRMAR
+
+*1* → Volver al menú`,
+    },
+  ],
+
+  "R4": [
+    {
+      tipo: "text",
+      contenido: `✅ *Plan Seleccionado: 3 Dispositivos - 12 Meses*
+💰 Bs 440 🎁 +2 meses gratis (Total: 14 meses)
+
+Para completar tu activación:
+1. Realiza un pago de *Bs 440*
+2. Espera validación automática
+3. Recibirás tus credenciales
+
+_¿Ya pagaste?_ Escribe: CONFIRMAR
+
+*1* → Volver al menú`,
+    },
+  ],
+
+  // ═══════════════════════════════════════════════════════════
+  // OTRAS OPCIONES
+  // ═══════════════════════════════════════════════════════════
   "2": [
     {
       tipo: "text",
@@ -140,11 +361,6 @@ _Contrata ahora y obtén 7 días gratis_ 🎁
 📧 Email: soporte@tvinternet.bo
 🕐 Atención: 24/7
 
-_Problemas comunes:_
-*D* → No puedo conectarme
-*E* → El video se corta
-*F* → Problema de login
-
 *1* → Volver al menú`,
     },
   ],
@@ -165,272 +381,10 @@ Si es así, escribe *CONFIRMAR* para validar.
 *1* → Volver al menú`,
     },
   ],
-
-  // Planes por letra (1 dispositivo)
-  "A": [
-    {
-      tipo: "text",
-      contenido: `✅ *Plan Seleccionado: 1 Dispositivo - 1 Mes*
-💰 Bs 29
-
-Para completar tu activación:
-1. Realiza un pago de *Bs 29*
-2. Envía comprobante o espera validación
-3. Recibirás tus credenciales automáticamente
-
-_Si ya pagaste, escribe: CONFIRMAR_
-
-*1* → Volver al menú`,
-    },
-  ],
-
-  "B": [
-    {
-      tipo: "text",
-      contenido: `✅ *Plan Seleccionado: 1 Dispositivo - 3 Meses*
-💰 Bs 82
-
-Para completar tu activación:
-1. Realiza un pago de *Bs 82*
-2. Envía comprobante o espera validación
-3. Recibirás tus credenciales automáticamente
-
-_Si ya pagaste, escribe: CONFIRMAR_
-
-*1* → Volver al menú`,
-    },
-  ],
-
-  "C": [
-    {
-      tipo: "text",
-      contenido: `✅ *Plan Seleccionado: 1 Dispositivo - 6 Meses*
-💰 Bs 155 🎁 +1 mes gratis (Total: 7 meses)
-
-Para completar tu activación:
-1. Realiza un pago de *Bs 155*
-2. Envía comprobante o espera validación
-3. Recibirás tus credenciales automáticamente
-
-_Si ya pagaste, escribe: CONFIRMAR_
-
-*1* → Volver al menú`,
-    },
-  ],
-
-  "D": [
-    {
-      tipo: "text",
-      contenido: `✅ *Plan Seleccionado: 1 Dispositivo - 12 Meses*
-💰 Bs 300 🎁 +2 meses gratis (Total: 14 meses)
-
-Para completar tu activación:
-1. Realiza un pago de *Bs 300*
-2. Envía comprobante o espera validación
-3. Recibirás tus credenciales automáticamente
-
-_Si ya pagaste, escribe: CONFIRMAR_
-
-*1* → Volver al menú`,
-    },
-  ],
-
-  // Planes por letra (2 dispositivos)
-  "E": [
-    {
-      tipo: "text",
-      contenido: `✅ *Plan Seleccionado: 2 Dispositivos - 1 Mes*
-💰 Bs 35
-
-Para completar tu activación:
-1. Realiza un pago de *Bs 35*
-2. Envía comprobante o espera validación
-3. Recibirás tus credenciales automáticamente
-
-_Si ya pagaste, escribe: CONFIRMAR_
-
-*1* → Volver al menú`,
-    },
-  ],
-
-  "F": [
-    {
-      tipo: "text",
-      contenido: `✅ *Plan Seleccionado: 2 Dispositivos - 3 Meses*
-💰 Bs 100
-
-Para completar tu activación:
-1. Realiza un pago de *Bs 100*
-2. Envía comprobante o espera validación
-3. Recibirás tus credenciales automáticamente
-
-_Si ya pagaste, escribe: CONFIRMAR_
-
-*1* → Volver al menú`,
-    },
-  ],
-
-  "G": [
-    {
-      tipo: "text",
-      contenido: `✅ *Plan Seleccionado: 2 Dispositivos - 6 Meses*
-💰 Bs 190 🎁 +1 mes gratis (Total: 7 meses)
-
-Para completar tu activación:
-1. Realiza un pago de *Bs 190*
-2. Envía comprobante o espera validación
-3. Recibirás tus credenciales automáticamente
-
-_Si ya pagaste, escribe: CONFIRMAR_
-
-*1* → Volver al menú`,
-    },
-  ],
-
-  "H": [
-    {
-      tipo: "text",
-      contenido: `✅ *Plan Seleccionado: 2 Dispositivos - 12 Meses*
-💰 Bs 380 🎁 +2 meses gratis (Total: 14 meses)
-
-Para completar tu activación:
-1. Realiza un pago de *Bs 380*
-2. Envía comprobante o espera validación
-3. Recibirás tus credenciales automáticamente
-
-_Si ya pagaste, escribe: CONFIRMAR_
-
-*1* → Volver al menú`,
-    },
-  ],
-
-  // Planes por letra (3 dispositivos)
-  "I": [
-    {
-      tipo: "text",
-      contenido: `✅ *Plan Seleccionado: 3 Dispositivos - 1 Mes*
-💰 Bs 40
-
-Para completar tu activación:
-1. Realiza un pago de *Bs 40*
-2. Envía comprobante o espera validación
-3. Recibirás tus credenciales automáticamente
-
-_Si ya pagaste, escribe: CONFIRMAR_
-
-*1* → Volver al menú`,
-    },
-  ],
-
-  "J": [
-    {
-      tipo: "text",
-      contenido: `✅ *Plan Seleccionado: 3 Dispositivos - 3 Meses*
-💰 Bs 115
-
-Para completar tu activación:
-1. Realiza un pago de *Bs 115*
-2. Envía comprobante o espera validación
-3. Recibirás tus credenciales automáticamente
-
-_Si ya pagaste, escribe: CONFIRMAR_
-
-*1* → Volver al menú`,
-    },
-  ],
-
-  "K": [
-    {
-      tipo: "text",
-      contenido: `✅ *Plan Seleccionado: 3 Dispositivos - 6 Meses*
-💰 Bs 225 🎁 +1 mes gratis (Total: 7 meses)
-
-Para completar tu activación:
-1. Realiza un pago de *Bs 225*
-2. Envía comprobante o espera validación
-3. Recibirás tus credenciales automáticamente
-
-_Si ya pagaste, escribe: CONFIRMAR_
-
-*1* → Volver al menú`,
-    },
-  ],
-
-  "L": [
-    {
-      tipo: "text",
-      contenido: `✅ *Plan Seleccionado: 3 Dispositivos - 12 Meses*
-💰 Bs 440 🎁 +2 meses gratis (Total: 14 meses)
-
-Para completar tu activación:
-1. Realiza un pago de *Bs 440*
-2. Envía comprobante o espera validación
-3. Recibirás tus credenciales automáticamente
-
-_Si ya pagaste, escribe: CONFIRMAR_
-
-*1* → Volver al menú`,
-    },
-  ],
-
-  // Soporte
-  "Problema de conexión": [
-    {
-      tipo: "text",
-      contenido: `🔧 *No puedo conectarme*
-
-Prueba esto:
-1. Verifica tu conexión a internet
-2. Intenta con otro dispositivo
-3. Reinicia la aplicación
-4. Limpia el caché
-
-Si persiste, contáctanos:
-📞 +591 XXXX-XXXX (24/7)
-
-*1* → Volver al menú`,
-    },
-  ],
-
-  "Problema de video": [
-    {
-      tipo: "text",
-      contenido: `🔧 *El video se corta*
-
-Esto generalmente es por:
-⚠️ Conexión lenta
-⚠️ Dispositivo con poca memoria
-⚠️ Demasiados dispositivos conectados
-
-Soluciones:
-✅ Mejora tu internet (10 Mbps mínimo)
-✅ Cierra otras apps
-✅ Usa un solo dispositivo a la vez
-
-*1* → Volver al menú`,
-    },
-  ],
-
-  "Problema de login": [
-    {
-      tipo: "text",
-      contenido: `🔧 *Problema de Login*
-
-Si no puedes acceder:
-1. Verifica tu usuario y contraseña
-2. Intenta cerrar sesión y volver a abrir
-3. Actualiza la aplicación
-
-_Recuperar contraseña:_
-📧 Contacta: soporte@tvinternet.bo
-
-*1* → Volver al menú`,
-    },
-  ],
 };
 
 // ═══════════════════════════════════════════════════════════
-// RESPUESTA POR DEFECTO (si no encuentra el comando)
+// RESPUESTA POR DEFECTO
 // ═══════════════════════════════════════════════════════════
 export const RESPUESTA_DESCONOCIDA = `❓ No entendí ese mensaje.
 
@@ -443,7 +397,7 @@ Escribe uno de estos números:
 O escribe *AYUDA* para más opciones.`;
 
 // ═══════════════════════════════════════════════════════════
-// RESPUESTA AL ACTIVAR LA CUENTA (desde POST /api/bot/pago)
+// RESPUESTA AL ACTIVAR LA CUENTA
 // ═══════════════════════════════════════════════════════════
 export const ACTIVACION_EXITOSA = (datos: {
   usuario: string;
@@ -475,15 +429,24 @@ export const COMANDOS_ESPECIALES: Record<string, RespuestaMedia[]> = {
       contenido: `📋 *Comandos disponibles:*
 
 *Menú Principal:*
-*1* → Planes
+*1* → Ver planes
 *2* → Características
 *3* → Soporte
 *4* → Activar
 
-*Dentro de planes:*
-*1.1* → 1 dispositivo
-*1.2* → 2 dispositivos
-*1.3* → 3 dispositivos
+*Seleccionar dispositivos:*
+*P* → 1 dispositivo
+*Q* → 2 dispositivos
+*R* → 3 dispositivos
+
+*Planes (1 dispositivo):*
+*P1, P2, P3, P4*
+
+*Planes (2 dispositivos):*
+*Q1, Q2, Q3, Q4*
+
+*Planes (3 dispositivos):*
+*R1, R2, R3, R4*
 
 *Otros:*
 *HOLA* → Volver al inicio
@@ -529,7 +492,6 @@ export const PALABRAS_SALUDO = [
   "BUENOS DÍAs",
   "BUENOS DIAS",
   "BUENAS",
-  "BUENAS NOCHES",
   "BUENAS NOCHES",
   "BUENAS TARDES",
   "BUENA NOCHE",
