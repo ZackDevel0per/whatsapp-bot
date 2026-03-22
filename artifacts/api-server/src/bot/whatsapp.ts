@@ -18,6 +18,7 @@ import {
   PALABRAS_SALUDO,
 } from "./responses.js";
 import { enviarImagen, enviarVideo } from "./media-handler.js";
+import { crearCuentaEnCRM, PLAN_ID_MAP } from "./crm-service.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const AUTH_FOLDER = path.join(__dirname, "../../auth_info_baileys");
@@ -278,15 +279,15 @@ async function manejarMensaje(jid: string, texto: string) {
 }
 
 /**
- * Procesar pago y activar cuenta
+ * Procesar pago y activar cuenta (VERSIÓN TASKER - Sin CRM)
  * Se llama desde POST /api/bot/pago (Tasker)
  */
 export interface ProcesarPagoInput {
-  nombreCliente: string; // Identificador del cliente
-  telefono?: string; // Número del cliente
-  usuario: string; // Usuario de acceso
-  contrasena: string; // Contraseña de acceso
-  plan?: string; // Nombre del plan (ej: "Plan Básico")
+  nombreCliente: string;
+  telefono?: string;
+  usuario: string;
+  contrasena: string;
+  plan?: string;
   monto?: string;
   fecha?: string;
 }
@@ -302,7 +303,6 @@ export async function procesarPago(input: ProcesarPagoInput) {
   }
 
   try {
-    // Enviar mensaje de activación
     const mensajeActivacion = ACTIVACION_EXITOSA({
       usuario,
       contrasena,
@@ -311,7 +311,6 @@ export async function procesarPago(input: ProcesarPagoInput) {
 
     await enviarMensaje(telefono, mensajeActivacion);
 
-    // Registrar en conversaciones como activo
     conversaciones[`${telefono}@s.whatsapp.net`] = {
       ultimoComando: "PAGADO",
       hora: Date.now(),
@@ -332,6 +331,73 @@ export async function procesarPago(input: ProcesarPagoInput) {
     return {
       ok: false,
       mensaje: err instanceof Error ? err.message : "Error al procesar pago",
+    };
+  }
+}
+
+/**
+ * Crear cuenta desde CRM automáticamente
+ * Se llama cuando el usuario selecciona un plan (P1, P2, Q1, etc.)
+ */
+export async function crearCuentaAutomaticamente(
+  planComando: string,
+  telefono: string,
+  nombreCliente?: string
+) {
+  try {
+    console.log(`🔄 Creando cuenta CRM para plan ${planComando}...`);
+
+    const resultado = await crearCuentaEnCRM(
+      planComando,
+      nombreCliente || `Cliente_${telefono}`,
+      `${telefono}@tvinternet.local`,
+      telefono
+    );
+
+    if (resultado.ok && resultado.usuario && resultado.contrasena) {
+      // Enviar credenciales al cliente
+      const mensajeActivacion = ACTIVACION_EXITOSA({
+        usuario: resultado.usuario,
+        contrasena: resultado.contrasena,
+        plan: planComando,
+      });
+
+      await enviarMensaje(telefono, mensajeActivacion);
+
+      conversaciones[`${telefono}@s.whatsapp.net`] = {
+        ultimoComando: "CUENTA_CREADA",
+        hora: Date.now(),
+      };
+
+      console.log(`✅ Cuenta creada y credenciales enviadas a ${telefono}`);
+
+      return {
+        ok: true,
+        usuario: resultado.usuario,
+        contrasena: resultado.contrasena,
+      };
+    } else {
+      // Si falla el CRM, enviar mensaje de error
+      await enviarMensaje(
+        telefono,
+        `⚠️ Hubo un problema al crear tu cuenta: ${resultado.mensaje}\n\nPor favor contáctanos.`
+      );
+
+      return {
+        ok: false,
+        mensaje: resultado.mensaje,
+      };
+    }
+  } catch (err) {
+    console.error("Error creando cuenta automáticamente:", err);
+    await enviarMensaje(
+      telefono,
+      `❌ Error al procesar tu solicitud. Por favor intenta de nuevo.`
+    ).catch(() => {});
+
+    return {
+      ok: false,
+      mensaje: err instanceof Error ? err.message : "Error desconocido",
     };
   }
 }

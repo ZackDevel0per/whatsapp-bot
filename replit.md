@@ -90,7 +90,7 @@ Este archivo contiene TODOS los mensajes del bot. Puedes editar:
 
 **Ejemplo:**
 ```typescript
-export const SALUDO_INICIAL = `👋 *¡Hola! Bienvenido a TV Internet*
+export const SALUDO_INICIAL = `👋 *¡Hola! Bienvenido a ZKTV*
 // Edita aquí el texto...
 `
 ```
